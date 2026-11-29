@@ -37,8 +37,7 @@ function buildGasBursts(measurements: ValueWithTimestamp[]): ValueWithTimestamp[
 
     for (let i = 0; i < sorted.length; i++) {
         if (i > 0) {
-            const gapMinutes =
-                (sorted[i].timestamp.getTime() - sorted[i - 1].timestamp.getTime()) / 60000;
+            const gapMinutes = (sorted[i].timestamp.getTime() - sorted[i - 1].timestamp.getTime()) / 60000;
 
             if (gapMinutes > MAX_BURST_GAP_MINUTES) {
                 bursts.push(current);
@@ -61,14 +60,14 @@ function buildGasBursts(measurements: ValueWithTimestamp[]): ValueWithTimestamp[
 export class CurrentDataTab {
     private readonly powerUsageGauge = gauge()
         .unit("W")
-        .domain([-3000, 3000])
+        .domain([0, 3000])
         .colors([
-            { start: -3000, color: gaugeVeryGoodColor },
-            { start: -2000, color: gaugeGoodColor },
-            { start: -1000, color: gaugeOkColor },
-            { start: 0, color: gaugeMildColor },
-            { start: 1000, color: gaugeBadColor },
-            { start: 2000, color: gaugeWorseColor },
+            { start: 0, color: gaugeVeryGoodColor },
+            { start: 500, color: gaugeGoodColor },
+            { start: 1000, color: gaugeOkColor },
+            { start: 1500, color: gaugeMildColor },
+            { start: 2000, color: gaugeBadColor },
+            { start: 2500, color: gaugeWorseColor },
         ]);
 
     private lastHourDescription = new LastHourDescription();

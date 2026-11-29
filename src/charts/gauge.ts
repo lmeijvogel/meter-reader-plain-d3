@@ -27,7 +27,7 @@ export function gauge() {
         colorRanges: [],
         currentValue: 0,
         domain: [0, 3000],
-        unit: ""
+        unit: "",
     };
 
     const scaleArcBorder = d3.arc();
@@ -92,9 +92,11 @@ export function gauge() {
             const textX = Math.sin(rotationRad) * (outerSize + 15);
             const textY = -Math.cos(rotationRad) * (outerSize + 15);
 
+            const domainHalfPoint = Math.abs(store.domain[0] + store.domain[1]) / 2;
+
             ticksContainer
                 .append("text")
-                .attr("text-anchor", value < 0 ? "end" : value > 0 ? "start" : "middle")
+                .attr("text-anchor", value < domainHalfPoint ? "end" : domainHalfPoint > 0 ? "start" : "middle")
                 .attr("dominant-baseline", value === 0 ? "baseline" : "middle")
                 .text(value)
                 .attr("x", textX)
@@ -122,7 +124,7 @@ export function gauge() {
             [-1, -gaugeOuterRadius + 5],
             [1, -gaugeOuterRadius + 5],
             [4, 10],
-            [-4, 10]
+            [-4, 10],
         ];
 
         const line = d3.line().curve(d3.curveLinearClosed);
@@ -213,7 +215,7 @@ export function gauge() {
             renderGraph(selection);
 
             return api;
-        }
+        },
     };
 
     return api;
