@@ -17,3 +17,16 @@ export function alignToBars(
 
     return bars.map((bar) => bySlot.get(normalize(bar.timestamp).getTime()) ?? null);
 }
+
+/* A line chart joins neighbouring points however far apart they are. A NaN point
+ * in between makes ECharts leave the gap open.
+ */
+export function breakAtGaps(values: ValueWithTimestamp[], maxGapMs: number): ValueWithTimestamp[] {
+    return values.flatMap((current, i) => {
+        const previous = values[i - 1];
+
+        if (!previous || current.timestamp.getTime() - previous.timestamp.getTime() <= maxGapMs) return [current];
+
+        return [{ timestamp: new Date(previous.timestamp.getTime() + 1), value: NaN }, current];
+    });
+}

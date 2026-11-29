@@ -211,7 +211,7 @@ export function lineChart(): LineChartApi {
                     const dateStr = d3.timeFormat(periodDescription.timeFormatString())(ts);
 
                     const lines = params
-                        .filter((p: any) => p.value[1] != null)
+                        .filter((p: any) => Number.isFinite(p.value[1]))
                         .map((p: any) => {
                             const val = p.value[1];
                             const formatted = `${d3.format(graphDescription.tooltipValueFormat)(val)} ${

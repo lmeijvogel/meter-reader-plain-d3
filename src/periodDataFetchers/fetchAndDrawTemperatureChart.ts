@@ -6,6 +6,7 @@ import {
     temperatuurTuinkamerColor,
     temperatuurZolderColor
 } from "../colors";
+import { breakAtGaps } from "../lib/temperatureSeries";
 import { TemperatuurGraphDescription } from "../models/GraphDescription";
 import { PeriodDescription } from "../models/periodDescriptions/PeriodDescription";
 import { ValueWithTimestamp } from "../models/ValueWithTimestamp";
@@ -24,6 +25,13 @@ function aggregateDailyMax(values: ValueWithTimestamp[]): ValueWithTimestamp[] {
 
     return Array.from(byDay.values()).sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime());
 }
+
+const HOUR = 3600 * 1000;
+
+/* Somewhat more than the distance between two points in each view: an hour, a day
+ * (month view shows daily maxima), and ten days.
+ */
+const MAX_GAP = { day: 2.5 * HOUR, month: 36 * HOUR, year: 15 * 24 * HOUR };
 
 export function fetchAndDrawTemperatureChart(periodDescription: PeriodDescription, temperatureRequest: Promise<Map<string, ValueWithTimestamp[]>>, api: LineChartApi, temperatureCard: d3.Selection<d3.BaseType, unknown, HTMLElement, any>) {
     if (!temperatureCard.select(".thermometer").node()) {
@@ -51,7 +59,7 @@ export function fetchAndDrawTemperatureChart(periodDescription: PeriodDescriptio
 
             return {
                 name,
-                values,
+                values: breakAtGaps(values, MAX_GAP[periodDescription.period]),
                 lineColor: color
             };
         });
