@@ -228,7 +228,7 @@ export class CurrentDataTab {
         this.recentCurrentGraph
             .setData(this.lastHourDescription, new CurrentPowerUsageGraphDescription(this.lastHourDescription), [
                 {
-                    name: "current",
+                    name: "verbruik",
                     values: fieldsKW.current,
                     lineColor: black,
                     fill: {

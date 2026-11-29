@@ -54,15 +54,18 @@ export class PeriodDataTab {
 
         this.waterChartApi = barChart()
             .onClick(this.retrieveAndDrawPeriodCharts)
-            .color(waterGraphColor);
+            .color(waterGraphColor)
+            .label("Water");
 
         this.gasChartApi = barChart()
             .onClick(this.retrieveAndDrawPeriodCharts)
-            .color(gasGraphColor);
+            .color(gasGraphColor)
+            .label("Gas");
 
         this.generationBarChartApi = barChart()
             .onClick(this.retrieveAndDrawPeriodCharts)
-            .color(stroomGenerationColor);
+            .color(stroomGenerationColor)
+            .label("Opwekking");
 
         this.temperatureChartApi = lineChart().domain([12, 30], 5);
 

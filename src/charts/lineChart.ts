@@ -11,6 +11,7 @@ import { getTimes } from "suncalc";
 import { getMaximumIncidentSunlight } from "../lib/calculatePotentialIncidentSunlight";
 import { stretchDomain } from "../lib/stretchDomain";
 import { getChartTextColor, resizeObservers } from "./chartHelpers";
+import { chartTooltipHtml, chartTooltipStyle } from "./chartTooltip";
 
 export type Series = {
     name: string;
@@ -225,6 +226,7 @@ export function lineChart(): LineChartApi {
             backgroundColor: "transparent",
             grid: { top: 10, right: 30, bottom: 25, left: 55 },
             tooltip: {
+                ...chartTooltipStyle,
                 trigger: "axis",
                 axisPointer: { type: "cross" },
                 formatter(params: any) {
@@ -232,18 +234,17 @@ export function lineChart(): LineChartApi {
                     const ts = new Date(params[0].value[0]);
                     const dateStr = d3.timeFormat(periodDescription.timeFormatString())(ts);
 
-                    const lines = params
+                    const rows = params
                         .filter((p: any) => Number.isFinite(p.value[1]))
-                        .map((p: any) => {
-                            const val = p.value[1];
-                            const formatted = `${d3.format(graphDescription.tooltipValueFormat)(val)} ${
+                        .map((p: any) => ({
+                            label: p.seriesName,
+                            value: `${d3.format(graphDescription.tooltipValueFormat)(p.value[1])} ${
                                 graphDescription.displayableUnit
-                            }`;
-                            return `<span style="display:inline-block;width:10px;height:10px;background:${p.color};margin-right:4px"></span>${p.seriesName}: <b>${formatted}</b>`;
-                        })
-                        .join("<br/>");
+                            }`,
+                            color: p.color,
+                        }));
 
-                    return `<b>${dateStr}</b><br/>${lines}`;
+                    return chartTooltipHtml(dateStr, rows);
                 },
             },
             xAxis: {

@@ -61,7 +61,8 @@ export function fetchAndDrawGasChart(periodDescription: PeriodDescription, tempe
                 thermometer.hide(thermometerContainer);
                 gasChartApi.addLineData(
                     outsideTemperatures,
-                    new TemperatuurGraphDescription(periodDescription)
+                    new TemperatuurGraphDescription(periodDescription),
+                    "Buiten (gem.)"
                 );
             }
         } else {

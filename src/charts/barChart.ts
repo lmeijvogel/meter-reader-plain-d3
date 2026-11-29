@@ -6,6 +6,7 @@ import { ValueWithTimestamp } from "../models/ValueWithTimestamp";
 import { grey } from "../colors";
 import { alignToBars } from "../lib/temperatureSeries";
 import { getChartTextColor, resizeObservers } from "./chartHelpers";
+import { chartTooltipHtml, chartTooltipStyle } from "./chartTooltip";
 
 const TEMP_AXIS_MIN_C = -15;
 const TEMP_AXIS_MAX_C = 40;
@@ -16,9 +17,10 @@ export type BarChartApi = {
         graphDescription: GraphDescription,
         data: ValueWithTimestamp[]
     ): BarChartApi;
-    addLineData(data: ValueWithTimestamp[], graphDescription: GraphDescription): BarChartApi;
+    addLineData(data: ValueWithTimestamp[], graphDescription: GraphDescription, label: string): BarChartApi;
     removeLineData(): BarChartApi;
     color(color: string): BarChartApi;
+    label(label: string): BarChartApi;
     onClick: (handler: (periodDescription: PeriodDescription) => void) => BarChartApi;
     clearCanvas: (value: boolean) => BarChartApi;
     call: (selection: d3.Selection<d3.BaseType, unknown, HTMLElement, any>) => void;
@@ -28,8 +30,9 @@ export function barChart(): BarChartApi {
     let currentPeriodDescription: PeriodDescription | null = null;
     let currentGraphDescription: GraphDescription | null = null;
     let currentValues: ValueWithTimestamp[] = [];
-    let lineData: { data: ValueWithTimestamp[]; graphDescription: GraphDescription }[] = [];
+    let lineData: { data: ValueWithTimestamp[]; graphDescription: GraphDescription; label: string }[] = [];
     let barColor = grey;
+    let barLabel = "";
     let onValueClick: (pd: PeriodDescription) => void = () => {
         /* no-op */
     };
@@ -96,17 +99,17 @@ export function barChart(): BarChartApi {
             },
         ];
 
-        if (hasLine) {
-            const tempLineData = lineData[0].data;
-            const tempValues = alignToBars(values, tempLineData, (date) => pd.normalize(date));
+        const line = lineData[0];
+        const lineValues = line ? alignToBars(values, line.data, (date) => pd.normalize(date)) : [];
 
+        if (hasLine) {
             series.push({
                 type: "line",
-                data: tempValues,
+                data: lineValues,
                 yAxisIndex: 1,
                 smooth: true,
-                lineStyle: { color: "#888" },
-                itemStyle: { color: "#888" },
+                lineStyle: { color: grey },
+                itemStyle: { color: grey },
                 showSymbol: false,
             });
         }
@@ -121,6 +124,7 @@ export function barChart(): BarChartApi {
                 left: 55,
             },
             tooltip: {
+                ...chartTooltipStyle,
                 trigger: "axis",
                 formatter(params: any) {
                     if (!params.length) return "";
@@ -129,8 +133,17 @@ export function barChart(): BarChartApi {
                     const ts = values[idx].timestamp;
                     const dateStr = d3.timeFormat(pd.timeFormatString())(ts);
                     const value = values[idx].value;
-                    const formatted = `${d3.format(gd.tooltipValueFormat)(value)} ${gd.displayableUnit}`;
-                    return `${dateStr}: <b>${formatted}</b>`;
+                    const format = (v: number, description: GraphDescription) =>
+                        `${d3.format(description.tooltipValueFormat)(v)} ${description.displayableUnit}`;
+
+                    const rows = [{ label: barLabel, value: format(value, gd), color: barColor }];
+
+                    const lineValue = lineValues[idx];
+                    if (line && lineValue != null) {
+                        rows.push({ label: line.label, value: format(lineValue, line.graphDescription), color: grey });
+                    }
+
+                    return chartTooltipHtml(dateStr, rows);
                 },
             },
             xAxis: {
@@ -161,8 +174,8 @@ export function barChart(): BarChartApi {
             return api;
         },
 
-        addLineData(data, graphDescription) {
-            lineData = [{ data, graphDescription }];
+        addLineData(data, graphDescription, label) {
+            lineData = [{ data, graphDescription, label }];
             return api;
         },
 
@@ -173,6 +186,11 @@ export function barChart(): BarChartApi {
 
         color(color) {
             barColor = color;
+            return api;
+        },
+
+        label(label) {
+            barLabel = label;
             return api;
         },
 

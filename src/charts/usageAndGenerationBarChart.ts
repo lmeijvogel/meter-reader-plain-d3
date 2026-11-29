@@ -5,6 +5,7 @@ import { stroomBackDeliveryColor, stroomGenerationColor, stroomUsageGraphColor }
 import { PeriodDescription } from "../models/periodDescriptions/PeriodDescription";
 import { ValueWithTimestamp } from "../models/ValueWithTimestamp";
 import { getChartTextColor, resizeObservers } from "./chartHelpers";
+import { chartTooltipHtml, chartTooltipStyle } from "./chartTooltip";
 
 export type UsageAndGenerationBarChartApi = {
     data(periodDescription: PeriodDescription, graphDescription: GraphDescription, data: Data): UsageAndGenerationBarChartApi;
@@ -100,6 +101,7 @@ export function usageAndGenerationBarChart(): UsageAndGenerationBarChartApi {
             backgroundColor: "transparent",
             grid: { top: 10, right: 30, bottom: 25, left: 55 },
             tooltip: {
+                ...chartTooltipStyle,
                 trigger: "axis",
                 formatter(params: any) {
                     if (!params.length) return "";
@@ -111,15 +113,14 @@ export function usageAndGenerationBarChart(): UsageAndGenerationBarChartApi {
                     const fmt = (v: number) => `${d3.format(gd.tooltipValueFormat)(v)} ${gd.displayableUnit}`;
 
                     const rows = [
-                        { caption: "Van net", value: d.gridSource },
-                        { caption: "Van panelen", value: d.solarSelfUse },
-                        { caption: "Naar net", value: -d.backDelivery }
+                        { caption: "Van net", value: d.gridSource, color: stroomUsageGraphColor },
+                        { caption: "Van panelen", value: d.solarSelfUse, color: stroomGenerationColor },
+                        { caption: "Naar net", value: -d.backDelivery, color: stroomBackDeliveryColor }
                     ]
                         .filter(r => r.caption === "Van net" || r.value === null || Math.abs(r.value) > MEASURING_PRECISION_KWH)
-                        .map(r => `<tr><td style="padding:0 8px">${r.caption}</td><td style="text-align:right">${r.value === null ? "onbekend" : fmt(r.value)}</td></tr>`)
-                        .join("");
+                        .map(r => ({ label: r.caption, value: r.value === null ? "onbekend" : fmt(r.value), color: r.color }));
 
-                    return `<b>${dateStr}</b><table style="border-collapse:collapse"><tbody>${rows}</tbody></table>`;
+                    return chartTooltipHtml(dateStr, rows);
                 }
             },
             xAxis: {

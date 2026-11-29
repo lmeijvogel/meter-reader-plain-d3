@@ -3,6 +3,7 @@ import * as echarts from "echarts";
 import { ValueWithTimestamp } from "../models/ValueWithTimestamp";
 import { grey } from "../colors";
 import { getChartTextColor, resizeObservers } from "./chartHelpers";
+import { chartTooltipHtml, chartTooltipStyle } from "./chartTooltip";
 
 const Y_MAX = 0.2;
 const TOOLTIP_FORMAT = ".3f";
@@ -43,6 +44,7 @@ export function gasUsageBurstsChart(): GasUsageBurstsChartApi {
             backgroundColor: "transparent",
             grid: { top: 25, right: 30, bottom: 40, left: 55 },
             tooltip: {
+                ...chartTooltipStyle,
                 trigger: "axis",
                 formatter(params: any) {
                     if (!params.length) return "";
@@ -50,7 +52,7 @@ export function gasUsageBurstsChart(): GasUsageBurstsChartApi {
                     if (!item) return "";
                     const dateStr = d3.timeFormat("%a %d %b %H:%M")(item.timestamp);
                     const formatted = `${d3.format(TOOLTIP_FORMAT)(item.value)} ${UNIT}`;
-                    return `${dateStr}: <b>${formatted}</b>`;
+                    return chartTooltipHtml(dateStr, [{ label: "Gas", value: formatted, color: barColor }]);
                 },
             },
             xAxis: {

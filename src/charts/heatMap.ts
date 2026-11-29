@@ -15,6 +15,7 @@ import {
 import { monthNames } from "../lib/monthNames";
 import { ValueWithTimestamp } from "../models/ValueWithTimestamp";
 import { getChartTextColor, resizeObservers } from "./chartHelpers";
+import { chartTooltipHtml, chartTooltipStyle } from "./chartTooltip";
 
 type GraphType = "hourly_30_days" | "hourly_year" | "year";
 
@@ -189,12 +190,15 @@ export function heatMap(graphType: GraphType) {
                 backgroundColor: store.backgroundColor ?? "transparent",
                 grid: { top: 10, right: 115, bottom: 25, left: 40 },
                 tooltip: {
+                    ...chartTooltipStyle,
                     trigger: "item",
                     formatter(params: any) {
                         const [, , value, tsMs] = params.data.value;
                         const ts = new Date(tsMs);
                         const dateStr = format(ts, "eee yyyy-MM-dd HH:00");
-                        return `${dateStr}<br/>Waarde: <b>${d3.format(".2f")(value)}</b> ${store.unit}`;
+                        return chartTooltipHtml(dateStr, [
+                            { label: "Waarde", value: `${d3.format(".2f")(value)} ${store.unit}`, color: params.color }
+                        ]);
                     }
                 },
                 xAxis: {
