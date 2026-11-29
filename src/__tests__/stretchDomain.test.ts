@@ -22,6 +22,11 @@ describe("stretchDomain", () => {
         expect(stretchDomain(base, [-0.5], 5)).toEqual([-3, 30]);
     });
 
+    it("ignores the NaN points that mark gaps in a series", () => {
+        expect(stretchDomain(base, [20, NaN, 41.3], 5)).toEqual([12, 45]);
+        expect(stretchDomain(base, [NaN], 5)).toEqual([12, 30]);
+    });
+
     it("stretches both ends at once", () => {
         expect(stretchDomain(base, [10, 40], 5)).toEqual([7, 40]);
     });
