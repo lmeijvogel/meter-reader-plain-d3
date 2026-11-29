@@ -63,7 +63,7 @@ export class PeriodDataTab {
             .onClick(this.retrieveAndDrawPeriodCharts)
             .color(stroomGenerationColor);
 
-        this.temperatureChartApi = lineChart().domain([12, 30]);
+        this.temperatureChartApi = lineChart().domain([12, 30], 5);
 
         initKeyboardListener(this.retrieveAndDrawPeriodCharts, () => this.periodDescription);
     }

@@ -9,6 +9,7 @@ import { PeriodDescription } from "../models/periodDescriptions/PeriodDescriptio
 import { HouseLocation } from "../models/HouseLocation";
 import { getTimes } from "suncalc";
 import { getMaximumIncidentSunlight } from "../lib/calculatePotentialIncidentSunlight";
+import { stretchDomain } from "../lib/stretchDomain";
 import { getChartTextColor, resizeObservers } from "./chartHelpers";
 
 export type Series = {
@@ -25,7 +26,8 @@ export type Series = {
 export type LineChartApi = {
     setData(periodDescription: PeriodDescription, graphDescription: GraphDescription, series: Series[]): LineChartApi;
     animate: (value: boolean) => LineChartApi;
-    domain(domain: [number, number]): LineChartApi;
+    /* With a stretchStep the domain widens in steps of that size when values fall outside it. */
+    domain(domain: [number, number], stretchStep?: number): LineChartApi;
     minMaxCalculation: (method: "minMax" | "quantile") => LineChartApi;
     clearCanvas: (value: boolean) => LineChartApi;
     renderOutsideLightShading: (value: boolean) => LineChartApi;
@@ -39,6 +41,7 @@ type Store = {
         | { periodDescription: PeriodDescription; graphDescription: GraphDescription; series: Series[] }
         | "not_set";
     domain?: [number, number];
+    stretchStep?: number;
     clearCanvas: boolean;
     renderOutsideLightShading: boolean;
 };
@@ -52,7 +55,10 @@ function computeDomainY(store: Store): [number, number] {
     }
 
     if (store.minMaxCalculation === "explicit") {
-        return store.domain!;
+        if (store.stretchStep === undefined) return store.domain!;
+
+        const values = store.seriesCollection.series.flatMap((s) => s.values.map((v) => v.value));
+        return stretchDomain(store.domain!, values, store.stretchStep);
     }
 
     const allValues = store.seriesCollection.series.flatMap((s) => s.values.map((v) => v.value));
@@ -197,6 +203,22 @@ export function lineChart(): LineChartApi {
             }
         }
 
+        // Mark the usual limits when the axis has been stretched beyond them
+        if (store.minMaxCalculation === "explicit" && store.stretchStep !== undefined && eChartsSeries.length > 0) {
+            const [baseMin, baseMax] = store.domain!;
+            const exceeded = [...(yMin < baseMin ? [baseMin] : []), ...(yMax > baseMax ? [baseMax] : [])];
+
+            if (exceeded.length > 0) {
+                eChartsSeries[0].markLine = {
+                    silent: true,
+                    symbol: "none",
+                    label: { show: false },
+                    lineStyle: { color: textColor, type: "dashed", width: 1, opacity: 0.5 },
+                    data: exceeded.map((value) => ({ yAxis: value })),
+                };
+            }
+        }
+
         const option: any = {
             animation: store.animate,
             textStyle: { color: textColor },
@@ -260,8 +282,9 @@ export function lineChart(): LineChartApi {
             return api;
         },
 
-        domain(domain) {
+        domain(domain, stretchStep) {
             store.domain = domain;
+            store.stretchStep = stretchStep;
             store.minMaxCalculation = "explicit";
             return api;
         },
