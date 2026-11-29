@@ -65,7 +65,7 @@ export class YearDescription extends PeriodDescription {
     }
 
     timeFormatString() {
-        return "%Y";
+        return "%m-%Y";
     }
     getExpectedDomainValues() {
         return d3.timeMonth;
