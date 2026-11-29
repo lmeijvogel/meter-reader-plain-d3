@@ -19,10 +19,11 @@ import { fetchAndDrawWaterChart } from "./periodDataFetchers/fetchAndDrawWaterCh
 import { fetchAndDrawGasChart } from "./periodDataFetchers/fetchAndDrawGasChart";
 import { fetchAndDrawStroomChart } from "./periodDataFetchers/fetchAndDrawStroomChart";
 import { fetchAndDrawTemperatureChart } from "./periodDataFetchers/fetchAndDrawTemperatureChart";
+import { toSeries } from "./lib/temperatureSeries";
 
 type Graphs = "gas" | "stroom" | "water" | "temperature" | "generation";
 
-type TemperatureField = "huiskamer" | "tuinkamer" | "zolder";
+type TemperatureField = "huiskamer" | "tuinkamer" | "zolder" | "slaapkamer";
 
 const enabledGraphs: Graphs[] = ["gas", "stroom", "water", "temperature", "generation"];
 
@@ -179,30 +180,32 @@ async function fetchTemperatureData(
 
     const url = periodDescription.toUrl();
 
-    const result = new Map();
+    const fetchRows = async (path: string) => {
+        const response = await fetch(path);
+        if (!response.ok) throw new Error(`Failed to fetch ${path}: ${response.status}`);
+        return response.json();
+    };
 
     try {
-        const response = await fetch(`/api/temperature/living_room${url}`);
-        const json: { timestamp: string, huiskamer: number, tuinkamer: number, zolder: number }[] = await response.json();
+        // Settled separately: a failure in one must not blank the other.
+        const [rooms, outside] = await Promise.allSettled([
+            fetchRows(`/api/temperature/living_room${url}`),
+            fetchRows(`/api/weather/outside${url}`)
+        ]);
 
-        result.set("huiskamer", []);
-        result.set("tuinkamer", []);
-        result.set("zolder", []);
+        const roomRows = rooms.status === "fulfilled" ? rooms.value : [];
+        const outsideRows = outside.status === "fulfilled" ? outside.value : [];
 
-        for (const row of json) {
-            const timestamp = new Date(Date.parse(row.timestamp));
+        const result = new Map<string, ValueWithTimestamp[]>();
 
-            const fields: TemperatureField[] = ["huiskamer", "tuinkamer", "zolder"];
-            for (const key of fields) {
-                result.get(key).push({
-                    timestamp: timestamp,
-                    value: Number(row[key])
-                });
-            }
+        const fields: TemperatureField[] = ["huiskamer", "tuinkamer", "zolder", "slaapkamer"];
+        for (const field of fields) {
+            result.set(field, toSeries(roomRows, field));
         }
+        result.set("buiten", toSeries(outsideRows, "buiten"));
+
+        return result;
     } finally {
         card.classed("loading", false);
     }
-
-    return result;
 }

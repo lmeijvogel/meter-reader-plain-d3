@@ -4,9 +4,10 @@ import { GraphDescription } from "../models/GraphDescription";
 import { PeriodDescription } from "../models/periodDescriptions/PeriodDescription";
 import { ValueWithTimestamp } from "../models/ValueWithTimestamp";
 import { grey } from "../colors";
+import { alignToBars } from "../lib/temperatureSeries";
 import { getChartTextColor, resizeObservers } from "./chartHelpers";
 
-const TEMP_AXIS_MIN_C = -5;
+const TEMP_AXIS_MIN_C = -15;
 const TEMP_AXIS_MAX_C = 40;
 
 export type BarChartApi = {
@@ -97,17 +98,7 @@ export function barChart(): BarChartApi {
 
         if (hasLine) {
             const tempLineData = lineData[0].data;
-            // Align temperature readings to each bar by closest timestamp
-            const tempValues = values.map((barEntry) => {
-                if (tempLineData.length === 0) return null;
-                const closest = tempLineData.reduce((best, curr) =>
-                    Math.abs(curr.timestamp.getTime() - barEntry.timestamp.getTime()) <
-                    Math.abs(best.timestamp.getTime() - barEntry.timestamp.getTime())
-                        ? curr
-                        : best
-                );
-                return closest.value;
-            });
+            const tempValues = alignToBars(values, tempLineData, (date) => pd.normalize(date));
 
             series.push({
                 type: "line",

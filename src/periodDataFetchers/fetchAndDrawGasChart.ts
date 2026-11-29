@@ -46,8 +46,11 @@ export function fetchAndDrawGasChart(periodDescription: PeriodDescription, tempe
 
         // If there aren't enough temperature measurements (which happens when
         // KNMI didn't validate the measurements yet), the thermometer will show
-        // incomplete data, so don't show it then.
-        if (outsideTemperatures && outsideTemperatures.length > 12) {
+        // incomplete data, so don't show it then. The line in month and year
+        // views just stops where the data does.
+        const minimumCount = periodDescription.period === "day" ? 13 : 1;
+
+        if (outsideTemperatures && outsideTemperatures.length >= minimumCount) {
             if (periodDescription.period === "day") {
                 const minimum = d3.min(outsideTemperatures, (el) => el.value) ?? 0;
                 const maximum = d3.max(outsideTemperatures, (el) => el.value) ?? 0;

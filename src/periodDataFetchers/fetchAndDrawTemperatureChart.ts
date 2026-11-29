@@ -1,6 +1,11 @@
 import * as d3 from "d3";
 import { LineChartApi } from "../charts/lineChart";
-import { temperatuurHuiskamerColor, temperatuurTuinkamerColor, temperatuurZolderColor } from "../colors";
+import {
+    temperatuurHuiskamerColor,
+    temperatuurSlaapkamerColor,
+    temperatuurTuinkamerColor,
+    temperatuurZolderColor
+} from "../colors";
 import { TemperatuurGraphDescription } from "../models/GraphDescription";
 import { PeriodDescription } from "../models/periodDescriptions/PeriodDescription";
 import { ValueWithTimestamp } from "../models/ValueWithTimestamp";
@@ -35,7 +40,8 @@ export function fetchAndDrawTemperatureChart(periodDescription: PeriodDescriptio
         const series = [
             ["huiskamer", temperatuurHuiskamerColor],
             ["tuinkamer", temperatuurTuinkamerColor],
-            ["zolder", temperatuurZolderColor]
+            ["zolder", temperatuurZolderColor],
+            ["slaapkamer", temperatuurSlaapkamerColor]
         ].map(([name, color]) => {
             let values = result.get(name) ?? [];
 

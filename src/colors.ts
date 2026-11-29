@@ -10,6 +10,7 @@ export const stroomGenerationColorForCurrentGraph = "#adf04e";
 export const temperatuurHuiskamerColor = "#ff0000";
 export const temperatuurZolderColor = "#0000ff";
 export const temperatuurTuinkamerColor = "#00ff00";
+export const temperatuurSlaapkamerColor = "#ff9900";
 
 export const gaugeVeryGoodColor = "#55ff11";
 export const gaugeGoodColor = "#88ff22";
