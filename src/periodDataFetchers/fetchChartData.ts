@@ -4,17 +4,12 @@ import { PeriodDescription } from "../models/periodDescriptions/PeriodDescriptio
 import { UsageField } from "../models/UsageData";
 import { ValueWithTimestamp } from "../models/ValueWithTimestamp";
 
-export type ChartDataResult = {
-    requestedPeriodDescription: PeriodDescription;
-    result: ValueWithTimestamp[];
-};
-
 export async function fetchChartData(
     fieldName: UsageField,
     periodDescription: PeriodDescription,
     card: d3.Selection<d3.BaseType, unknown, HTMLElement, any>,
     prefer15MinInterval = false
-): Promise<ChartDataResult> {
+): Promise<ValueWithTimestamp[]> {
     card.classed("loading", true);
 
     try {
@@ -32,16 +27,10 @@ export async function fetchChartData(
         const data = json.map(responseRowToValueWithTimestamp);
 
         if (prefer15MinInterval && periodDescription.period === "day") {
-            return {
-                requestedPeriodDescription: periodDescription,
-                result: data
-            };
+            return data;
         }
 
-        return {
-            requestedPeriodDescription: periodDescription,
-            result: padData(data, periodDescription.startOfPeriod(), periodDescription.unitSize)
-        };
+        return padData(data, periodDescription.startOfPeriod(), periodDescription.unitSize);
     } finally {
         card.classed("loading", false);
     }

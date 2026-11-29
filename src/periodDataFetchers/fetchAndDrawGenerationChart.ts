@@ -10,7 +10,7 @@ import { PeriodDescription } from "../models/periodDescriptions/PeriodDescriptio
 import { setCardTitle } from "../vizCard";
 import { fetchChartData } from "./fetchChartData";
 
-export function fetchAndDrawGenerationChart(periodDescription: PeriodDescription, barChartApi: BarChartApi, priceCalculator: PriceCalculator, shouldClearCanvas: boolean) {
+export function fetchAndDrawGenerationChart(periodDescription: PeriodDescription, barChartApi: BarChartApi, priceCalculator: PriceCalculator, shouldClearCanvas: boolean, isStillShown: () => boolean) {
     const periodGenerationContainer = d3.select("#generation_period_data");
 
     const fetchAggregate = (field: "mean" | "max") =>
@@ -44,7 +44,7 @@ export function fetchAndDrawGenerationChart(periodDescription: PeriodDescription
         fetchAggregate("mean"),
         fetchAggregate("max")
     ]).then(([generationValues, averagesValues, maxValues]) => {
-        if (!generationValues.requestedPeriodDescription.equals(periodDescription)) {
+        if (!isStillShown()) {
             return;
         }
 
@@ -55,12 +55,12 @@ export function fetchAndDrawGenerationChart(periodDescription: PeriodDescription
         // To convert these to kWh, we need to multiply by 4 (15m => 1h)
         // in addition to dividing by 1000.
         const kWMultiplicationFactor = periodDescription.period === "day" ? 250 : 1000;
-        const valuesInKW = generationValues.result.map((value) => ({
+        const valuesInKW = generationValues.map((value) => ({
             ...value,
             value: value.value / 1000
         }));
 
-        const valuesInKWhPer15m = generationValues.result.map((value) => ({
+        const valuesInKWhPer15m = generationValues.map((value) => ({
             ...value,
             value: value.value / kWMultiplicationFactor
         }));

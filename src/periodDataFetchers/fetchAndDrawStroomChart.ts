@@ -5,7 +5,7 @@ import { GraphDescription, StroomGraphDescription } from "../models/GraphDescrip
 import { PeriodDescription } from "../models/periodDescriptions/PeriodDescription";
 import { ValueWithTimestamp } from "../models/ValueWithTimestamp";
 import { setCardTitleRaw } from "../vizCard";
-import { ChartDataResult, fetchChartData } from "./fetchChartData";
+import { fetchChartData } from "./fetchChartData";
 
 type EqualizedStroomData = {
     consumption: ValueWithTimestamp[];
@@ -19,29 +19,25 @@ type EqualizedStroomData = {
     }[];
 };
 
-export function fetchAndDrawStroomChart(periodDescription: PeriodDescription, api: UsageAndGenerationBarChartApi, shouldClearCanvas: boolean, priceCalculator: PriceCalculator) {
+export function fetchAndDrawStroomChart(periodDescription: PeriodDescription, api: UsageAndGenerationBarChartApi, shouldClearCanvas: boolean, priceCalculator: PriceCalculator, isStillShown: () => boolean) {
     const periodStroomContainer = d3.select("#stroom_period_data");
 
-    Promise.all<ChartDataResult>([
+    Promise.all([
         fetchChartData("stroom", periodDescription, periodStroomContainer),
         fetchChartData("generation", periodDescription, periodStroomContainer),
         fetchChartData("back_delivery", periodDescription, periodStroomContainer)
     ]).then(([stroomValues, generationValues, backDeliveryValues]) => {
-        const allValid = [stroomValues, generationValues, backDeliveryValues].every(values => {
-            return values.requestedPeriodDescription.equals(periodDescription);
-        });
-
-        if (!allValid) {
+        if (!isStillShown()) {
             return;
         }
 
         const equalizedData: EqualizedStroomData = {
-            consumption: stroomValues.result,
-            generation: generationValues.result.map((el) => ({
+            consumption: stroomValues,
+            generation: generationValues.map((el) => ({
                 ...el,
                 value: el.value / 1000
             })),
-            backDelivery: backDeliveryValues.result.map((el) => ({
+            backDelivery: backDeliveryValues.map((el) => ({
                 ...el,
                 value: -el.value
             }))

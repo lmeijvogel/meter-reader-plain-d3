@@ -33,7 +33,7 @@ const HOUR = 3600 * 1000;
  */
 const MAX_GAP = { day: 2.5 * HOUR, month: 36 * HOUR, year: 15 * 24 * HOUR };
 
-export function fetchAndDrawTemperatureChart(periodDescription: PeriodDescription, temperatureRequest: Promise<Map<string, ValueWithTimestamp[]>>, api: LineChartApi, temperatureCard: d3.Selection<d3.BaseType, unknown, HTMLElement, any>) {
+export function fetchAndDrawTemperatureChart(periodDescription: PeriodDescription, temperatureRequest: Promise<Map<string, ValueWithTimestamp[]>>, api: LineChartApi, temperatureCard: d3.Selection<d3.BaseType, unknown, HTMLElement, any>, isStillShown: () => boolean) {
     if (!temperatureCard.select(".thermometer").node()) {
         const thermometerCard = temperatureCard.select(".chart").append("g");
         thermometerCard.attr("class", "thermometer");
@@ -43,6 +43,10 @@ export function fetchAndDrawTemperatureChart(periodDescription: PeriodDescriptio
     setCardTitle(temperatureCard, "Binnentemperatuur");
 
     temperatureRequest.then((result) => {
+        if (!isStillShown()) {
+            return;
+        }
+
         const graphDescription = new TemperatuurGraphDescription(periodDescription);
 
         const series = [

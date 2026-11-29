@@ -7,22 +7,22 @@ import { PeriodDescription } from "../models/periodDescriptions/PeriodDescriptio
 import { setCardTitle } from "../vizCard";
 import { fetchChartData } from "./fetchChartData";
 
-export function fetchAndDrawWaterChart(periodDescription: PeriodDescription, waterChartApi: BarChartApi, shouldClearCanvas: boolean, priceCalculator: PriceCalculator) {
+export function fetchAndDrawWaterChart(periodDescription: PeriodDescription, waterChartApi: BarChartApi, shouldClearCanvas: boolean, priceCalculator: PriceCalculator, isStillShown: () => boolean) {
     const periodWaterContainer = d3.select("#water_period_data");
 
     fetchChartData("water", periodDescription, periodWaterContainer).then((values) => {
-        if (!values.requestedPeriodDescription.equals(periodDescription)) {
+        if (!isStillShown()) {
             return;
         }
 
         const graphDescription = new WaterGraphDescription(periodDescription);
 
-        const cardTitle = createPeriodDataCardTitle(values.result, "water", graphDescription, priceCalculator);
+        const cardTitle = createPeriodDataCardTitle(values, "water", graphDescription, priceCalculator);
         setCardTitle(periodWaterContainer, cardTitle);
 
         waterChartApi
             .clearCanvas(shouldClearCanvas)
-            .data(periodDescription, graphDescription, values.result)
+            .data(periodDescription, graphDescription, values)
             .call(periodWaterContainer.select(".chart"));
     }).catch((err) => {
         console.error("Failed to load water chart data:", err);

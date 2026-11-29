@@ -110,6 +110,9 @@ export class PeriodDataTab {
 
         this.wasLoaded = true;
 
+        /* Responses can arrive out of order: only draw what is still on screen. */
+        const isStillShown = () => periodDescription.equals(this.periodDescription);
+
         /* This gets a special place because the temperature
          * is also used by the gas graph, and I don't want to retrieve
          * the data twice.
@@ -122,23 +125,23 @@ export class PeriodDataTab {
         const shouldClearCanvas = this.periodDescription?.period !== periodDescription.period;
 
         if (enabledGraphs.includes("gas")) {
-            fetchAndDrawGasChart(periodDescription, temperatureRequest, this.gasChartApi, this.thermometer, shouldClearCanvas, this.priceCalculator);
+            fetchAndDrawGasChart(periodDescription, temperatureRequest, this.gasChartApi, this.thermometer, shouldClearCanvas, this.priceCalculator, isStillShown);
         }
 
         if (enabledGraphs.includes("water")) {
-            fetchAndDrawWaterChart(periodDescription, this.waterChartApi, shouldClearCanvas, this.priceCalculator);
+            fetchAndDrawWaterChart(periodDescription, this.waterChartApi, shouldClearCanvas, this.priceCalculator, isStillShown);
         }
 
         if (enabledGraphs.includes("generation")) {
-            fetchAndDrawGenerationChart(periodDescription, this.generationBarChartApi, this.priceCalculator, shouldClearCanvas);
+            fetchAndDrawGenerationChart(periodDescription, this.generationBarChartApi, this.priceCalculator, shouldClearCanvas, isStillShown);
         }
 
         if (enabledGraphs.includes("stroom")) {
-            fetchAndDrawStroomChart(periodDescription, this.stroomChartApi, shouldClearCanvas, this.priceCalculator);
+            fetchAndDrawStroomChart(periodDescription, this.stroomChartApi, shouldClearCanvas, this.priceCalculator, isStillShown);
         }
 
         if (enabledGraphs.includes("temperature")) {
-            fetchAndDrawTemperatureChart(periodDescription, temperatureRequest, this.temperatureChartApi, temperatureCard);
+            fetchAndDrawTemperatureChart(periodDescription, temperatureRequest, this.temperatureChartApi, temperatureCard, isStillShown);
         }
 
         this.periodDescription = periodDescription;

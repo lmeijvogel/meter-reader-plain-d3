@@ -266,6 +266,8 @@ export function lineChart(): LineChartApi {
             series: eChartsSeries,
         };
 
+        /* The element may have held a bar chart, whose click handler must not survive. */
+        chart.off("click");
         chart.setOption(option, true);
 
         return api;

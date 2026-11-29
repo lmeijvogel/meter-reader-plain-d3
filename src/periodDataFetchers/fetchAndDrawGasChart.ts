@@ -9,7 +9,7 @@ import { ValueWithTimestamp } from "../models/ValueWithTimestamp";
 import { setCardTitle } from "../vizCard";
 import { fetchChartData } from "./fetchChartData";
 
-export function fetchAndDrawGasChart(periodDescription: PeriodDescription, temperatureRequest: Promise<Map<string, ValueWithTimestamp[]>>, gasChartApi: BarChartApi, thermometer: Thermometer, shouldClearCanvas: boolean, priceCalculator: PriceCalculator) {
+export function fetchAndDrawGasChart(periodDescription: PeriodDescription, temperatureRequest: Promise<Map<string, ValueWithTimestamp[]>>, gasChartApi: BarChartApi, thermometer: Thermometer, shouldClearCanvas: boolean, priceCalculator: PriceCalculator, isStillShown: () => boolean) {
     const periodGasContainer = d3.select("#gas_period_data");
 
     Promise.allSettled([fetchChartData("gas", periodDescription, periodGasContainer), temperatureRequest]).then((result) => {
@@ -19,13 +19,13 @@ export function fetchAndDrawGasChart(periodDescription: PeriodDescription, tempe
 
         const gasValues = gasValueResult.value;
 
-        if (!gasValues.requestedPeriodDescription.equals(periodDescription)) {
+        if (!isStillShown()) {
             return;
         }
 
         const graphDescription = new GasGraphDescription(periodDescription);
 
-        gasChartApi.clearCanvas(shouldClearCanvas).data(periodDescription, graphDescription, gasValues.result);
+        gasChartApi.clearCanvas(shouldClearCanvas).data(periodDescription, graphDescription, gasValues);
         const outsideTemperatures =
             temperatureValueResult.status === "fulfilled" ? temperatureValueResult.value.get("buiten") : [];
 
@@ -68,7 +68,7 @@ export function fetchAndDrawGasChart(periodDescription: PeriodDescription, tempe
             thermometer.hide(thermometerContainer);
         }
 
-        const cardTitle = createPeriodDataCardTitle(gasValues.result, "gas", graphDescription, priceCalculator);
+        const cardTitle = createPeriodDataCardTitle(gasValues, "gas", graphDescription, priceCalculator);
         setCardTitle(periodGasContainer, cardTitle);
 
         gasChartApi.call(periodGasContainer.select(".chart"));
