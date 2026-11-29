@@ -49,7 +49,8 @@ export class PeriodDataTab {
     constructor(initialPeriod: PeriodDescription, private readonly updateLocation: (path: string) => void) {
         this.periodDescription = initialPeriod;
 
-        this.stroomChartApi = usageAndGenerationBarChart();
+        this.stroomChartApi = usageAndGenerationBarChart()
+            .onClick(this.retrieveAndDrawPeriodCharts);
 
         this.waterChartApi = barChart()
             .onClick(this.retrieveAndDrawPeriodCharts)
