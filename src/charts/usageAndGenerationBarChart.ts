@@ -22,9 +22,12 @@ type Data = {
 type ConsolidatedData = {
     timestamp: Date;
     gridSource: number;
-    solarSelfUse: number;
+    solarSelfUse: number | null; // null: unknown, because generation data is missing
     backDelivery: number;
 };
+
+/* Smaller differences between the inverter and the P1 meter are noise. */
+const MEASURING_PRECISION_KWH = 0.01;
 
 function consolidateData(input: Data): ConsolidatedData[] {
     const toMap = (arr: ValueWithTimestamp[]) =>
@@ -44,10 +47,12 @@ function consolidateData(input: Data): ConsolidatedData[] {
         // backDelivery is already negative in the input (negated in fetchAndDrawStroomChart)
         // solarSelfUse = total generation minus what went back = generation + backDelivery (since backDelivery < 0)
         const backDelivery = backDeliveryMap.get(ms) ?? 0;
+        // More feed-in than generation is impossible, so generation data is missing.
+        const selfUse = generation + backDelivery;
         return {
             timestamp: ts,
             gridSource: consumption,
-            solarSelfUse: generation + backDelivery,
+            solarSelfUse: selfUse < -MEASURING_PRECISION_KWH ? null : Math.max(selfUse, 0),
             backDelivery
         };
     });
@@ -110,8 +115,8 @@ export function usageAndGenerationBarChart(): UsageAndGenerationBarChartApi {
                         { caption: "Van panelen", value: d.solarSelfUse },
                         { caption: "Naar net", value: -d.backDelivery }
                     ]
-                        .filter(r => r.caption === "Van net" || Math.abs(r.value) > 0.01)
-                        .map(r => `<tr><td style="padding:0 8px">${r.caption}</td><td style="text-align:right">${fmt(r.value)}</td></tr>`)
+                        .filter(r => r.caption === "Van net" || r.value === null || Math.abs(r.value) > MEASURING_PRECISION_KWH)
+                        .map(r => `<tr><td style="padding:0 8px">${r.caption}</td><td style="text-align:right">${r.value === null ? "onbekend" : fmt(r.value)}</td></tr>`)
                         .join("");
 
                     return `<b>${dateStr}</b><table style="border-collapse:collapse"><tbody>${rows}</tbody></table>`;
